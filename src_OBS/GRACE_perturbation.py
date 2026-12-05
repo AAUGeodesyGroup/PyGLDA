@@ -18,7 +18,22 @@ class GRACE_perturbed_obs:
         self.basin_name = basin_name
         self.TWS = None
         self.obs_aux = None
+        '''observation-error options (DA_setting.json obs.GRACE; the defaults keep the published behaviour)'''
+        self._cov_file = None             # obs_cov_file: covariance per epoch from this file instead of <basin>_cov.hdf5
+        self._perturbation = 'full'       # obs_perturbation: 'full' (multivariate with R) or 'diagonal' (diag(R) only)
+        self._centering = False           # obs_perturbation_centering: members minus their ensemble-mean perturbation
         pass
+
+    def configure_error(self, cov_file=None, perturbation='full', centering=False):
+        """observation error of the perturbed observations: cov_file (an hdf5 file with 'data' (n, nunit, nunit) and
+        'time_epoch' like <basin>_cov.hdf5; it then also gives the R of the filter), perturbation 'full' or 'diagonal',
+        centering True: the perturbations of the members have zero mean in every epoch and unit"""
+        if perturbation not in ('full', 'diagonal'):
+            raise ValueError('PyGLDA v1: obs_perturbation must be "full" or "diagonal" (got %r)' % perturbation)
+        self._cov_file = str(cov_file) if cov_file else None
+        self._perturbation = perturbation
+        self._centering = bool(centering)
+        return self
 
     def configure_dir(self, input_dir='/media/user/My Book/Fan/src_OBS/output',
                       obs_dir='/media/user/My Book/Fan/src_OBS/obs'):
@@ -41,7 +56,7 @@ class GRACE_perturbed_obs:
         S_h5fn = h5py.File(signal_fn, 'r')
 
         '''cov'''
-        cov_fn = in_dir / ('%s_cov.hdf5' % self.basin_name)
+        cov_fn = Path(self._cov_file) if self._cov_file else in_dir / ('%s_cov.hdf5' % self.basin_name)
         C_h5fn = h5py.File(cov_fn, 'r')
 
         # basin_num = len(list(S_h5fn.keys())) - 1
@@ -77,7 +92,13 @@ class GRACE_perturbed_obs:
                 continue
             '''confirm data consistency'''
             index = time_epochs_1.index(time)
-            assert time_epochs_1[index] == time_epochs_2[index] == time
+            if self._cov_file:                     # external covariance: its own epoch list
+                if time not in time_epochs_2:
+                    raise KeyError('PyGLDA v1: epoch %s not in obs_cov_file %s' % (time, cov_fn))
+                index_c = time_epochs_2.index(time)
+            else:
+                assert time_epochs_1[index] == time_epochs_2[index] == time
+                index_c = index
 
             '''obtain the TWS of each basin'''
             a = []
@@ -90,7 +111,11 @@ class GRACE_perturbed_obs:
             if isStaticCov:
                 mcov = cov
             else:
-                mcov = C_h5fn['data'][index]
+                mcov = C_h5fn['data'][index_c]
+            if self._cov_file and np.shape(mcov) != (basin_num, basin_num):
+                raise ValueError('PyGLDA v1: obs_cov_file %s has %s units per epoch, the units have %d'
+                                 % (cov_fn, np.shape(mcov), basin_num))
+            pcov = np.diag(np.diag(mcov)) if self._perturbation == 'diagonal' else mcov    # covariance of the draws
 
             '''perturb the signal (run.seed: member k at epoch t from its own stream, src_FlowControl/run_context.py)'''
             from src_FlowControl import run_context as _rc
@@ -99,15 +124,18 @@ class GRACE_perturbed_obs:
                 for i in range(self.ens):
                     g = _rc.rng('obs', i + 1, time)
                     if basin_num == 1:
-                        rows.append([g.normal(a[0], np.sqrt(np.ravel(mcov)[0]))])
+                        rows.append([g.normal(a[0], np.sqrt(np.ravel(pcov)[0]))])
                     else:
-                        rows.append(g.multivariate_normal(a, mcov))
+                        rows.append(g.multivariate_normal(a, pcov))
                 perturbed_TWS = np.array(rows)
             elif basin_num == 1:
                 '''in case there is only one subbasin'''
-                perturbed_TWS = np.random.normal(a, np.sqrt(mcov), self.ens)[:, None]
+                perturbed_TWS = np.random.normal(a, np.sqrt(pcov), self.ens)[:, None]
             else:
-                perturbed_TWS = np.random.multivariate_normal(a, mcov, self.ens)
+                perturbed_TWS = np.random.multivariate_normal(a, pcov, self.ens)
+            if self._centering:
+                '''members minus their mean perturbation: the ensemble mean of the observations is the observation'''
+                perturbed_TWS = perturbed_TWS - (np.mean(perturbed_TWS, axis=0) - a)
 
             new_time.append(time)
             COV.append(mcov)

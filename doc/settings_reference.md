@@ -117,7 +117,7 @@ what the template says there is used only with `RDA.legacy_layout = True`.
 ### method
 | key | values | default |
 |---|---|---|
-| `fusion_method` | filter class: `EnKF`, `EnKF_localization_v1`, `EnKF_localization_v2`, `EnKF_domain_localization`, `EnKF_adaptive`, `EnSQRA`, `EnSQRA_V2`; old `EnKF_v0/v1/v2` = `EnKF_localization_v1` (warning); unknown = error | `EnKF_localization_v1` |
+| `fusion_method` | filter class: `EnKF`, `EnKF_diagR` (filter of the published v1 regional runs: gain with diag(R), needs `inflation` 1.0), `EnKF_localization_v1`, `EnKF_localization_v2`, `EnKF_domain_localization`, `EnKF_adaptive`, `EnSQRA`, `EnSQRA_V2`; old `EnKF_v0/v1/v2` = `EnKF_localization_v1` (warning); unknown = error | `EnKF_localization_v1` |
 | `inflation` | factor on the forecast anomalies; 1.0 = no inflation step | 1.1 |
 
 ## Constants in the code (not settings yet **[issue 8]**)

@@ -108,6 +108,12 @@ class RDA:
     shp_path = 'Africa/Africa_subbasins.shp'             # absolute or relative to <data_root>/basin/shp
 
     box = [50.5, 42, 8.5, 29.5]
+    '''model box [latmax, latmin, lonmin, lonmax] set by the driver; None (default) = bounds of the unit shapefile
+    expanded by 0.2 deg (set_box). Use it when the model domain must cover more than the units, e.g. an evaluation mask'''
+    domain_box = None
+    '''True: the units may reach beyond domain_box (only their cells inside the box are modelled, as the unit mask is cut
+    by the model box); False (default): domain_box must contain the units'''
+    domain_box_clips_units = False
 
     # cold_begin_time = '2000-01-01'
     # cold_end_time = '2010-01-31'
@@ -468,6 +474,18 @@ class RDA:
             pass
         else:
             RDA.box[3] += 0.2
+
+        '''explicit model box of the driver (must contain the expanded unit box)'''
+        if RDA.domain_box is not None:
+            b = [float(x) for x in RDA.domain_box]
+            if not (b[0] >= RDA.box[0] and b[1] <= RDA.box[1] and b[2] <= RDA.box[2] and b[3] >= RDA.box[3]):
+                msg = 'RDA.domain_box %s does not contain the units (with the 0.2 deg margin) %s' % (
+                    b, [round(x, 4) for x in RDA.box])
+                if not RDA.domain_box_clips_units:
+                    raise ValueError('PyGLDA v1: ' + msg)
+                print('PyGLDA v1: %s; RDA.domain_box_clips_units = True: unit cells outside the box are not modelled'
+                      % msg)
+            RDA.box = b
 
         '''layout: <case>/res and <case>/figure. Legacy roots: RDA.res_output / RDA.figure_output if the driver set
         them, else the deprecated module variables if a driver changed them, else <data_root>/w3ra/{res,figure}; the

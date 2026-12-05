@@ -413,6 +413,30 @@ class EnKF:
                 'AssimilationInfo': AssimilationInfo}
 
 
+class EnKF_diagR(EnKF):
+    """
+    Filter of the published v1 regional runs (Yang et al., 2025, GMD; v1.0 of June 2024,
+    src_DA/EnKF_fixed_time_old.DataAssimilation_monthly_diag): perturbed-observation EnKF whose gain uses only the
+    diagonal of R, P = cov(HA) + diag(R). The observations are still perturbed with the full R (GRACE_perturbation),
+    no centring, no localization or shrinkage, no inflation; the gain updates all states (no partition rule, no bounds).
+    Requires method.inflation = 1.0.
+    """
+
+    def __init__(self, DA_setting: config_DA, model: model_run_daily, obs: GRACE_obs, sv: EnsStates):
+        super().__init__(DA_setting, model, obs, sv)
+        self._inflation = 1.0
+
+    def configure_inflation_factor(self, inflation=1.0):
+        if inflation != 1.0:
+            raise ValueError('EnKF_diagR is the published v1 filter without inflation: set method.inflation = 1.0 '
+                             '(got %s)' % inflation)
+        return super().configure_inflation_factor(inflation=inflation)
+
+    def update(self, obs, obs_cov, ens_states):
+        R = np.atleast_2d(np.asarray(obs_cov, dtype=float))
+        return super().update(obs=obs, obs_cov=np.diag(np.diag(R)), ens_states=ens_states)
+
+
 class EnKF_localization_v1(EnKF):
     """
     Model covariance localization is added. The obs and obs_cov are not changeable.

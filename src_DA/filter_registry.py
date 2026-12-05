@@ -4,6 +4,8 @@
                               method.inflation = 1.0 it is the filter of the published ESA-SING runs (2025,
                               src_DA/data_assimilation_flexible_time.DataAssimilation)
     EnKF_localization_v1      shrinkage of H P H^T (0.10) and R (0.50) towards their diagonal - default (today's runs)
+    EnKF_diagR                filter of the published v1 regional runs (2025 GMD paper, v1.0): gain with diag(R) only,
+                              observations perturbed with the full R, no inflation (method.inflation must be 1.0)
     EnKF_localization_v2, EnKF_domain_localization, EnKF_adaptive   other variants in src_DA/EnKF.py
     EnSQRA, EnSQRA_V2         square-root variants in src_DA/EnSQRA.py
 
@@ -16,6 +18,7 @@ import warnings
 FILTERS = {
     'EnKF': ('src_DA.EnKF', 'EnKF'),
     'EnKF_localization_v1': ('src_DA.EnKF', 'EnKF_localization_v1'),
+    'EnKF_diagR': ('src_DA.EnKF', 'EnKF_diagR'),
     'EnKF_localization_v2': ('src_DA.EnKF', 'EnKF_localization_v2'),
     'EnKF_domain_localization': ('src_DA.EnKF', 'EnKF_domain_localization'),
     'EnKF_adaptive': ('src_DA.EnKF', 'EnKF_adaptive'),

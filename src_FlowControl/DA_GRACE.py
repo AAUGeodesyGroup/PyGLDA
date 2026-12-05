@@ -397,6 +397,16 @@ class DA_GRACE_flexibile(DA_GRACE):
         obs_aux = self.get_obs_aux(configDA=configDA, begin_day=begin_day, end_day=end_day)
 
         ob.configure_obs_aux(obs_aux=obs_aux)
+        '''observation error (obs.GRACE: obs_cov_file, obs_perturbation, obs_perturbation_centering; defaults = the
+        covariance of the prepared GRACE product, full-covariance draws, no centring)'''
+        g = configDA.obs.GRACE
+        opts = dict(cov_file=g.get('obs_cov_file'), perturbation=g.get('obs_perturbation', 'full'),
+                    centering=bool(g.get('obs_perturbation_centering', False)))
+        ob.configure_error(**opts)
+        if opts != dict(cov_file=None, perturbation='full', centering=False):
+            from src_FlowControl import run_context as rc
+            rc.note('observation error: obs_cov_file %s, obs_perturbation %s, obs_perturbation_centering %s'
+                    % (opts['cov_file'], opts['perturbation'], opts['centering']))
         ob.perturb_TWS().remove_temporal_mean()
         from src_FlowControl import run_context as rc
         fn = rc.ol_mean_path(configDA.obs.GRACE['OL_mean'], self.case, self.basin)   # <case>/grace/ol_mean.hdf5
