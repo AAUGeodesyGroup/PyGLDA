@@ -18,3 +18,7 @@ pygmt figures in the style of the published manuscript. Locations come from envi
 `plot_fig_revised.py` is the published plotting code (ESAsing `paper_RSE/plot_fig_2.py`) with the metric maps read from the
 `metrics_paper.h5` files of `tests/jog/eval/scripts/07_recompute_all.py` instead of recomputed; it imports `spatial_analysis` and
 `paper_RSE.Analysis2` of the ESAsing code (add it to `PYTHONPATH`).
+
+The figure drivers as run for the revised manuscript (with the local paths of the authors' workstation), including the
+sub-monthly figures and the 4 x 3 robustness figure, are archived in `13_repro/figure_scripts.tar.gz` of the data record
+doi:10.5281/zenodo.24876752.

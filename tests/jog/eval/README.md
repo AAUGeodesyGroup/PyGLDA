@@ -19,6 +19,17 @@ scripts/05_extension_R35.py      R3.5  1996-2006 Brahmaputra extension, CIs, rec
 scripts/06_compare_variants.py   R3.4, R4.1, R4.6, R1.1, seeds: variant vs seeded baseline
 scripts/07_recompute_all.py      every published grid number with both definitions (Table 1, abstract, Sect. 5.2,
                                  Figs 7-11, Table 2 via --results-root Analysis_cov_residuals) + side-by-side table
+scripts/35_boot_seeds.py         R1.3  bootstrap intervals of Table 1A for each seed
+scripts/36_boot_r34_trunc.py     bootstrap intervals of the robustness figure (periodic errors removed, truncation)
+scripts/37_is_rmse_reruns.py     effect of the ice and solid-Earth components of the truth on the cell RMSE (reruns)
+scripts/38_mismatch_basin.py     model-truth mismatch (SI Text S8, Table S1, Fig. S10)
+scripts/39_best_alpha_seeds.py   Table 1B (best filtering strength per mission) on the three-seed basis of Table 1A
+scripts/40_r34_submonthly.py     R3.4  sub-monthly DA performance with the periodic 10/15/30-day observation errors removed
+scripts/41_controls_submonthly.py  R1.1  sub-monthly DA performance of the same-climate controls (own W3RA truth)
+scripts/42_r34_seeds.py          R3.4  periodic errors removed, three seeds: sub-monthly and full-band NSE
+scripts/43_mission_diff_submonthly.py  mission differences below 60 d with three seeds and bootstrap intervals
+scripts/44_bands_b60.py          band errors with the 60-day break (< 30, 30-60, 60-365, > 365 d)
+scripts/45_metric_maps_r34.py    R3.4  metric maps and spatial statistics of the runs without the periodic errors
 tests/test_eval.py               metrics = published functions, 5-day alignment = published, up-scaling = published
 ```
 
