@@ -466,7 +466,7 @@ def main():
     ap.add_argument('--tag', default='', help='suffix of the DA case name (variants)')
     ap.add_argument('--no-innovations', action='store_true')
     ap.add_argument('--pert-scale', type=float, default=1.0, help='r11-truth: perturbation std factor (harder truth)')
-    ap.add_argument('--variant', choices=['nominal', 'R34', 'R41', 'R11', 'R11x3', 'R11x5', 'R01', 'realistic'],
+    ap.add_argument('--variant', choices=['nominal', 'R34', 'R41', 'R11', 'R11x3', 'R11x5', 'R11x3R34', 'R01', 'realistic'],
                     help='obs product ESA_SING_<M>_1e18_<variant> (settings <M>_<basin>_<variant>, case tag <variant>): '
                          'nominal = GRACE/output/<M>_old/1e18 (Table 1: diagonal of the propagated noise VCM); R34/R41 = '
                          'GRACE/output_<variant>/<M>/1e18 signal with the nominal cov. Without --variant: GRACE/output/<M>/1e18 '

@@ -4,6 +4,8 @@
     python r11_prepare.py --data-root /work/data_for_w3 --basin Brahmaputra [--seed 101] [--tag x3]
 
 --tag: harder truth of jog_run.py r11-truth --pert-scale (ensemble r11truth_s<seed><tag>) -> GRACE/output_R11<tag>.
+--err-variant R34: observation errors = GRACE/output_R34 signal (periodic errors removed) - HIS -> GRACE/output_R11<tag>R34
+(use with --skip-grid when the truth grid of the same truth exists already).
 
 Inputs: the truth member = member 1 of ensemble r11truth_s<seed> (jog_run.py r11-truth: one extra perturbed member, own seed,
 OL 2002-09-01..2006-12-31); its daily unit series basin_ts_OL.h5 (stores Fhru-weighted, Mleaf x4, cos-lat unit means = the
@@ -54,6 +56,9 @@ def main():
     ap.add_argument('--seed', default='101')
     ap.add_argument('--tag', default='', help="truth tag of r11-truth --pert-scale (e.g. 'x3')")
     ap.add_argument('--skip-grid', action='store_true')
+    ap.add_argument('--err-variant', default='', choices=['', 'R34'],
+                    help="observation errors from another product: 'R34' = the signal of GRACE/output_R34/<M>/1e18 (periodic "
+                         "10/15/30-d errors removed) instead of the nominal signal -> GRACE/output_R11<tag>R34")
     a = ap.parse_args()
     root = Path(a.data_root)
     unit = '%s1degree' % a.basin
@@ -95,7 +100,11 @@ def main():
     log.append('obs epochs %d (%s..%s) = ESM2.0 epochs %d..%d; 5-day windows from basin_signal dates' %
                (len(te), te[0].date(), te[-1].date(), idx[0], idx[-1]))
 
-    out = gr / ('output_R11%s' % a.tag)
+    errsrc = {m: (gr / ('output_%s' % a.err_variant) / m / '1e18') if a.err_variant else nominal[m] for m in MISSIONS}
+    out = gr / ('output_R11%s%s' % (a.tag, a.err_variant))
+    if a.err_variant and (out / ('truth_units_%s_s%s%s.hdf5' % (unit, a.seed, a.tag))).exists():
+        raise SystemExit('%s of %s exists' % (out, unit))
+    log.append('observation errors from %s' % ', '.join(str(errsrc[m]) for m in MISSIONS))
     out.mkdir(parents=True, exist_ok=True)
     with h5py.File(out / ('truth_units_%s_s%s%s.hdf5' % (unit, a.seed, a.tag)), 'w') as h:
         for k in range(n_units):
@@ -114,9 +123,11 @@ def main():
             if tgt.exists():
                 tgt.unlink()
             shutil.copy2(src, tgt)
-        with h5py.File(dst / ('%s_signal.hdf5' % unit), 'r+') as h:
+        with h5py.File(dst / ('%s_signal.hdf5' % unit), 'r+') as h, \
+                h5py.File(errsrc[m] / ('%s_signal.hdf5' % unit), 'r') as e:
+            assert np.array_equal(h['time_epoch'][()], e['time_epoch'][()])
             for k in range(n_units):
-                obs = h['sub_basin_%d' % (k + 1)][()]
+                obs = e['sub_basin_%d' % (k + 1)][()]
                 syn = truth_units[k] + (obs - his[k, idx])
                 h['sub_basin_%d' % (k + 1)][...] = syn
                 worst = max(worst, float(np.max(np.abs((syn - truth_units[k]) - (obs - his[k, idx])))))
@@ -148,7 +159,7 @@ def main():
         o.reduce_datasize(global_basin_mask=gmask)
         o.aggregation_daily(date_begin='2002-09-01', date_end='2006-12-31')
         print('truth grid products -> %s' % o._out_dir)
-    (w3 / 'runs' / 'jog' / ('r11_prepare_%s%s.json' % (a.basin, a.tag))).write_text(json.dumps(log, indent=1))
+    (w3 / 'runs' / 'jog' / ('r11_prepare_%s%s%s.json' % (a.basin, a.tag, a.err_variant))).write_text(json.dumps(log, indent=1))
 
 
 if __name__ == '__main__':
